@@ -82,18 +82,9 @@ input[type=text]{font:inherit;padding:9px;min-width:0;border-radius:12px;border:
   </div>
 </main>
 
-<iframe name="hidden_iframe" id="hidden_iframe" style="display:none;"></iframe>
-<form id="mailForm" action="https://formsubmit.co/3019f62673faeda5ed7899a6912ac11d" method="POST" enctype="multipart/form-data" target="hidden_iframe" style="display:none;">
-  <input type="text" name="Nombre" id="f_name">
-  <input type="text" name="_subject" id="f_subject">
-  <input type="hidden" name="_captcha" value="false">
-  <input type="hidden" name="_template" value="table">
-  <input type="file" name="attachment" id="f_file">
-</form>
-
 <script>
 const $=s=>document.querySelector(s);
-const stage=$('#stage');
+const stage=$('#stage'), FORM_TOKEN='3019f62673faeda5ed7899a6912ac11d';
 let P={w:210,h:297}, items=[], sel=null, uid=0, s=1;
 
 function layout(){ s=stage.clientWidth/P.w; stage.style.setProperty('--ar',P.w/P.h); items.forEach(place); }
@@ -221,44 +212,107 @@ async function pdfBlob(){
   const c=render(), jpg=new Uint8Array(await (await toBlob(c,'image/jpeg',.92)).arrayBuffer());
   const W=(P.w/25.4*72).toFixed(2), H=(P.h/25.4*72).toFixed(2), enc=new TextEncoder(), parts=[], offs=[]; let len=0;
   const add=x=>{const b=typeof x==='string'?enc.encode(x):x; parts.push(b); len+=b.length;};
-  const obj=(n,b)=>{offs[n]=len; add(n+' 0 obj\n'+b+'\nendobj\n');};
-  add('%PDF-1.4\n');
+  const obj=(n,b)=>{offs[n]=len; add(n+' 0 obj
+'+b+'
+endobj
+');};
+  add('%PDF-1.4
+');
   obj(1,'<< /Type /Catalog /Pages 2 0 R >>');
   obj(2,'<< /Type /Pages /Kids [3 0 R] /Count 1 >>');
   obj(3,'<< /Type /Page /Parent 2 0 R /MediaBox [0 0 '+W+' '+H+'] /Resources << /XObject << /Im0 5 0 R >> >> /Contents 4 0 R >>');
   const cs='q '+W+' 0 0 '+H+' 0 0 cm /Im0 Do Q';
-  obj(4,'<< /Length '+cs.length+' >>\nstream\n'+cs+'\nendstream');
-  offs[5]=len; add('5 0 obj\n<< /Type /XObject /Subtype /Image /Width '+c.width+' /Height '+c.height+' /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length '+jpg.length+' >>\nstream\n');
-  add(jpg); add('\nendstream\nendobj\n');
-  const x=len; let t='xref\n0 6\n0000000000 65535 f \n';
-  for(let i=1;i<=5;i++) t+=String(offs[i]).padStart(10,'0')+' 00000 n \n';
-  add(t+'trailer\n<< /Size 6 /Root 1 0 R >>\nstartxref\n'+x+'\n%%EOF');
+  obj(4,'<< /Length '+cs.length+' >>
+stream
+'+cs+'
+endstream');
+  offs[5]=len; add('5 0 obj
+<< /Type /XObject /Subtype /Image /Width '+c.width+' /Height '+c.height+' /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length '+jpg.length+' >>
+stream
+');
+  add(jpg); add('
+endstream
+endobj
+');
+  const x=len; let t='xref
+0 6
+0000000000 65535 f 
+';
+  for(let i=1;i<=5;i++) t+=String(offs[i]).padStart(10,'0')+' 00000 n 
+';
+  add(t+'trailer
+<< /Size 6 /Root 1 0 R >>
+startxref
+'+x+'
+%%EOF');
   return new Blob(parts,{type:'application/pdf'});
 }
 async function saveBlob(b,name){
+  let dl=null; try{ dl=window.claude&&await claude.use('downloads'); }catch(e){}
+  if(dl){ await dl.save({filename:name,data:b}); return; }
   const a=document.createElement('a'); a.href=URL.createObjectURL(b); a.download=name; document.body.append(a); a.click(); a.remove();
 }
 function need(){ if(!items.length){ say('Primero agregá al menos una imagen.'); return false; } select(null); return true; }
 async function run(fn){
   try{ await fn(); }
-  catch(e){ say('Algo falló: '+((e&&e.message)||'probá de nuevo')+'.'); }
+  catch(e){ if(e&&e.code==='declined') say('Cancelaste la descarga.'); else say('Algo falló: '+((e&&e.message)||'probá de nuevo')+'.'); }
 }
 $('#dlpng').addEventListener('click',()=>need()&&run(async()=>{ say('Preparando…'); await saveBlob(await toBlob(render(),'image/png'),'hoja-a4.png'); say('Listo: hoja-a4.png'); }));
 $('#dlpdf').addEventListener('click',()=>need()&&run(async()=>{ say('Preparando…'); await saveBlob(await pdfBlob(),'hoja-a4.pdf'); say('Listo: hoja-a4.pdf'); }));
 
-/* ---- enviar archivo por mail ---- */
+/* ---- enviar archivo por mail (FormSubmit con token activo) ---- */
 $('#wa').addEventListener('click',()=>need()&&run(async()=>{
-  say('Enviando archivo…');
-  const nm=$('#name').value.trim()||'Cliente sin nombre';
-  const blob=await toBlob(render(),'image/jpeg',.92);
-  const file=new File([blob],'hoja-a4.jpg',{type:'image/jpeg'});
-  const dt=new DataTransfer();
-  dt.items.add(file);
-  $('#f_name').value=nm;
-  $('#f_subject').value='Nueva hoja A4 de '+nm;
-  $('#f_file').files=dt.files;
-  $('#mailForm').submit();
-  setTimeout(()=>say('¡Listo! Tu archivo se envió correctamente.'), 1500);
+  const btn=$('#wa');
+  btn.disabled=true;
+  say('Generando y enviando archivo…');
+  try{
+    const nm=$('#name').value.trim()||'Cliente sin nombre';
+    const blob=await pdfBlob();
+    const file=new File([blob],'hoja-a4.pdf',{type:'application/pdf'});
+
+    let iframe=document.getElementById('fs-iframe');
+    if(!iframe){
+      iframe=document.createElement('iframe');
+      iframe.name='fs-iframe';
+      iframe.id='fs-iframe';
+      iframe.style.display='none';
+      document.body.appendChild(iframe);
+    }
+
+    const form=document.createElement('form');
+    form.method='POST';
+    form.action='https://formsubmit.co/'+FORM_TOKEN;
+    form.enctype='multipart/form-data';
+    form.target='fs-iframe';
+    form.style.display='none';
+
+    const addField=(k,v)=>{
+      const inp=document.createElement('input');
+      inp.type='hidden'; inp.name=k; inp.value=v;
+      form.appendChild(inp);
+    };
+    addField('Nombre',nm);
+    addField('_subject','Nueva hoja A4 de '+nm);
+    addField('_captcha','false');
+    addField('_template','table');
+
+    const fileInp=document.createElement('input');
+    fileInp.type='file';
+    fileInp.name='attachment';
+    const dt=new DataTransfer();
+    dt.items.add(file);
+    fileInp.files=dt.files;
+    form.appendChild(fileInp);
+
+    document.body.appendChild(form);
+    form.submit();
+
+    await new Promise(r=>setTimeout(r,2000));
+    form.remove();
+    say('¡Listo! Tu archivo se envió correctamente.');
+  } finally {
+    btn.disabled=false;
+  }
 }));
 
 /* ---- medidas exactas (cm) ---- */
