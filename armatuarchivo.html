@@ -82,9 +82,17 @@ input[type=text]{font:inherit;padding:9px;min-width:0;border-radius:12px;border:
   </div>
 </main>
 
+<iframe name="hidden_iframe" id="hidden_iframe" style="display:none;"></iframe>
+<form id="mailForm" action="https://formsubmit.co/3019f62673faeda5ed7899a6912ac11d" method="POST" enctype="multipart/form-data" target="hidden_iframe" style="display:none;">
+  <input type="hidden" name="Nombre" id="f_name">
+  <input type="hidden" name="_subject" id="f_subject">
+  <input type="hidden" name="_captcha" value="false">
+  <input type="file" name="attachment" id="f_file">
+</form>
+
 <script>
 const $=s=>document.querySelector(s);
-const stage=$('#stage'), FORM_TOKEN='3019f62673faeda5ed7899a6912ac11d';
+const stage=$('#stage');
 let P={w:210,h:297}, items=[], sel=null, uid=0, s=1;
 
 function layout(){ s=stage.clientWidth/P.w; stage.style.setProperty('--ar',P.w/P.h); items.forEach(place); }
@@ -260,59 +268,19 @@ async function run(fn){
 $('#dlpng').addEventListener('click',()=>need()&&run(async()=>{ say('Preparando…'); await saveBlob(await toBlob(render(),'image/png'),'hoja-a4.png'); say('Listo: hoja-a4.png'); }));
 $('#dlpdf').addEventListener('click',()=>need()&&run(async()=>{ say('Preparando…'); await saveBlob(await pdfBlob(),'hoja-a4.pdf'); say('Listo: hoja-a4.pdf'); }));
 
-/* ---- enviar archivo por mail (FormSubmit con token activo) ---- */
+/* ---- enviar archivo por mail (PDF) ---- */
 $('#wa').addEventListener('click',()=>need()&&run(async()=>{
-  const btn=$('#wa');
-  btn.disabled=true;
-  say('Generando y enviando archivo…');
-  try{
-    const nm=$('#name').value.trim()||'Cliente sin nombre';
-    const blob=await pdfBlob();
-    const file=new File([blob],'hoja-a4.pdf',{type:'application/pdf'});
-
-    let iframe=document.getElementById('fs-iframe');
-    if(!iframe){
-      iframe=document.createElement('iframe');
-      iframe.name='fs-iframe';
-      iframe.id='fs-iframe';
-      iframe.style.display='none';
-      document.body.appendChild(iframe);
-    }
-
-    const form=document.createElement('form');
-    form.method='POST';
-    form.action='https://formsubmit.co/'+FORM_TOKEN;
-    form.enctype='multipart/form-data';
-    form.target='fs-iframe';
-    form.style.display='none';
-
-    const addField=(k,v)=>{
-      const inp=document.createElement('input');
-      inp.type='hidden'; inp.name=k; inp.value=v;
-      form.appendChild(inp);
-    };
-    addField('Nombre',nm);
-    addField('_subject','Nueva hoja A4 de '+nm);
-    addField('_captcha','false');
-    addField('_template','table');
-
-    const fileInp=document.createElement('input');
-    fileInp.type='file';
-    fileInp.name='attachment';
-    const dt=new DataTransfer();
-    dt.items.add(file);
-    fileInp.files=dt.files;
-    form.appendChild(fileInp);
-
-    document.body.appendChild(form);
-    form.submit();
-
-    await new Promise(r=>setTimeout(r,2000));
-    form.remove();
-    say('¡Listo! Tu archivo se envió correctamente.');
-  } finally {
-    btn.disabled=false;
-  }
+  say('Enviando archivo PDF…');
+  const nm=$('#name').value.trim()||'Cliente sin nombre';
+  const blob=await pdfBlob();
+  const file=new File([blob],'hoja-a4.pdf',{type:'application/pdf'});
+  const dt=new DataTransfer();
+  dt.items.add(file);
+  $('#f_name').value=nm;
+  $('#f_subject').value='Nueva hoja A4 (PDF) de '+nm;
+  $('#f_file').files=dt.files;
+  $('#mailForm').submit();
+  setTimeout(()=>say('¡Listo! Tu archivo PDF se envió correctamente.'),1500);
 }));
 
 /* ---- medidas exactas (cm) ---- */
