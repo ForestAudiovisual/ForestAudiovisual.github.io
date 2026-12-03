@@ -61,6 +61,7 @@ input[type=text]{font:inherit;padding:9px;min-width:0;border-radius:12px;border:
     <button id="auto">Acomodar solo</button>
     <button id="multi" title="En el celular, activá esto para tocar varias imágenes. En la compu también podés usar Shift o Ctrl.">☐ Seleccionar varias</button>
     <button id="all">Todas</button>
+    <button id="undo" title="Deshacer (Ctrl+Z)">↶ Deshacer</button><button id="redo" title="Rehacer (Ctrl+Y)">↷ Rehacer</button>
   </div>
 
   <div class="wrap"><div id="stage"><div id="hint">Tocá “Agregar imágenes” para empezar</div></div></div>
@@ -98,7 +99,7 @@ input[type=text]{font:inherit;padding:9px;min-width:0;border-radius:12px;border:
 <script>
 const $=s=>document.querySelector(s);
 const stage=$('#stage'), MAIL='alejandropazos77@gmail.com';
-let P={w:210,h:297}, items=[], sel=null, S=[], multi=false, uid=0, s=1;
+let P={w:210,h:297}, items=[], sel=null, S=[], multi=false, uid=0, s=1, reg=new Map(), hist=[], hi=-1, cT=null;
 
 /* ---- recuadro del grupo (varias imágenes seleccionadas) ---- */
 const gb=document.createElement('div'); gb.id='gbox';
@@ -146,6 +147,29 @@ function say(msg,link){
   (Array.isArray(link)?link:link?[[link,'Abrir correo']]:[]).forEach(([h,t])=>{ st.append(' '); const a=document.createElement('a'); a.href=h; a.target='_blank'; a.rel='noopener'; a.textContent=t; st.append(a); });
 }
 
+/* ---- deshacer / rehacer ---- */
+const snap=()=>({P:{w:P.w,h:P.h},items:items.map(o=>({id:o.id,x:o.x,y:o.y,w:o.w,h:o.h,r:o.r,grp:o.grp}))});
+function hUpd(){ $('#undo').disabled=hi<=0; $('#redo').disabled=hi>=hist.length-1; }
+function commit(){
+  clearTimeout(cT);
+  const j=JSON.stringify(snap());
+  if(hi>=0&&JSON.stringify(hist[hi])===j){ hUpd(); return; }
+  hist=hist.slice(0,hi+1); hist.push(JSON.parse(j));
+  if(hist.length>100) hist.shift();
+  hi=hist.length-1; hUpd();
+}
+function restore(sn){
+  P={w:sn.P.w,h:sn.P.h}; $('#orient').textContent=P.w>P.h?'↕ Vertical':'↔ Horizontal';
+  const ids=new Set(sn.items.map(d=>d.id));
+  items.forEach(o=>{ if(!ids.has(o.id)) o.el.remove(); });
+  items=sn.items.map(d=>{ const o=reg.get(d.id); Object.assign(o,{x:d.x,y:d.y,w:d.w,h:d.h,r:d.r,grp:d.grp}); if(!o.el.isConnected) stage.append(o.el); return o; });
+  layout(); setSel(S.filter(o=>ids.has(o.id))); hUpd();
+}
+function undo(){ if(hi>0){ hi--; restore(hist[hi]); } }
+function redo(){ if(hi<hist.length-1){ hi++; restore(hist[hi]); } }
+$('#undo').addEventListener('click',undo);
+$('#redo').addEventListener('click',redo);
+
 /* ---- agregar imágenes ---- */
 $('#file').addEventListener('change',e=>{
   for(const f of e.target.files){
@@ -165,7 +189,7 @@ function addItem(img,url){
   const rs=document.createElement('div'); rs.className='h rs'; rs.dataset.m='rs'; rs.textContent='⤡';
   const rw=document.createElement('div'); rw.className='h rw'; rw.dataset.m='rw'; rw.textContent='↔';
   const rh=document.createElement('div'); rh.className='h rh'; rh.dataset.m='rh'; rh.textContent='↕';
-  el.append(im,rot,rs,rw,rh); it.el=el; stage.append(el); items.push(it); select(it);
+  el.append(im,rot,rs,rw,rh); it.el=el; stage.append(el); reg.set(it.id,it); items.push(it); select(it); commit();
 }
 
 /* ---- mover / rotar / redimensionar ---- */
@@ -221,7 +245,7 @@ stage.addEventListener('pointermove',e=>{
   }
   place(it);
 });
-['pointerup','pointercancel'].forEach(t=>stage.addEventListener(t,()=>{ if(drag&&drag.collapse&&!drag.moved) setSel([drag.it]); drag=null; }));
+['pointerup','pointercancel'].forEach(t=>stage.addEventListener(t,()=>{ const had=drag; if(drag&&drag.collapse&&!drag.moved) setSel([drag.it]); drag=null; if(had) commit(); }));
 
 /* ---- botones de herramientas ---- */
 $('#tools').addEventListener('click',e=>{
@@ -240,14 +264,16 @@ $('#tools').addEventListener('click',e=>{
   const keep=items.filter(i=>!S.includes(i)), chosen=items.filter(i=>S.includes(i));
   if(a==='fr') items=[...keep,...chosen];
   if(a==='bk') items=[...chosen,...keep];
-  if(a==='del'){ S.forEach(o=>o.el.remove()); items=keep; setSel([]); return; }
-  items.forEach(place); upd();
+  if(a==='del'){ S.forEach(o=>o.el.remove()); items=keep; setSel([]); commit(); return; }
+  items.forEach(place); upd(); commit();
 });
 document.addEventListener('keydown',e=>{
   if(document.activeElement.tagName==='INPUT') return;
   if((e.key==='Delete'||e.key==='Backspace')&&S.length){ $('#tools [data-a=del]').click(); }
   if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='a'){ e.preventDefault(); setSel([...items]); }
   if(e.key==='Escape') setSel([]);
+  if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='z'){ e.preventDefault(); e.shiftKey?redo():undo(); }
+  if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='y'){ e.preventDefault(); redo(); }
 });
 $('#multi').addEventListener('click',()=>{ multi=!multi; upd(); });
 $('#all').addEventListener('click',()=>setSel([...items]));
@@ -256,7 +282,7 @@ $('#all').addEventListener('click',()=>setSel([...items]));
 $('#orient').addEventListener('click',()=>{
   const o=P, n={w:o.h,h:o.w}, k=Math.min(n.w/o.w,n.h/o.h);
   items.forEach(it=>{ it.x*=n.w/o.w; it.y*=n.h/o.h; it.w*=k; it.h*=k; });
-  P=n; $('#orient').textContent=P.w>P.h?'↕ Vertical':'↔ Horizontal'; layout();
+  P=n; $('#orient').textContent=P.w>P.h?'↕ Vertical':'↔ Horizontal'; layout(); commit();
 });
 $('#auto').addEventListener('click',()=>{
   const n=items.length, cols=Math.ceil(Math.sqrt(n)), rows=Math.ceil(n/cols), m=8, g=4;
@@ -266,7 +292,7 @@ $('#auto').addEventListener('click',()=>{
     it.w=Math.min(cw,ch/it.ar); it.h=it.w*it.ar; it.r=0;
     it.x=m+c*(cw+g)+cw/2; it.y=m+r*(ch+g)+ch/2;
   });
-  items.forEach(place);
+  items.forEach(place); commit();
 });
 
 /* ---- exportar ---- */
@@ -336,7 +362,7 @@ $('#wa').addEventListener('click',()=>need()&&run(async()=>{
 function cloneItem(src){
   const el=src.el.cloneNode(true); el.classList.remove('sel'); stage.append(el);
   const it={id:++uid,img:src.img,ar:src.ar,w:src.w,h:src.h,x:src.x,y:src.y,r:src.r,grp:src.grp,el};
-  items.push(it); return it;
+  reg.set(it.id,it); items.push(it); return it;
 }
 function tile(it,cols,rows,g){
   it.grp=it.grp||it.id;   // al duplicar de nuevo se reemplazan las copias anteriores, no se apilan
@@ -350,7 +376,7 @@ function tile(it,cols,rows,g){
     const x=x0+i*(bw+g), y=y0+j*(bh+g);
     if(!i&&!j){ it.x=x; it.y=y; } else { const cp=cloneItem(it); cp.x=x; cp.y=y; }
   }
-  items.forEach(place); upd();
+  items.forEach(place); upd(); commit();
   return tw<=P.w+.1&&th<=P.h+.1;
 }
 const num=(id,d)=>{ const v=parseFloat(String($(id).value).replace(',','.')); return v>=0?v:d; };
@@ -389,12 +415,13 @@ function setDim(k,raw){
     if(k==='w'){ o.w=mm; if($('#lock').checked) o.h=mm*r; } else { o.h=mm; if($('#lock').checked) o.w=mm/r; }
     place(o);
   }
+  clearTimeout(cT); cT=setTimeout(commit,500);
 }
 $('#dw').addEventListener('input',e=>setDim('w',e.target.value));
 $('#dh').addEventListener('input',e=>setDim('h',e.target.value));
 ['dw','dh'].forEach(id=>$('#'+id).addEventListener('blur',syncDims));
 
-new ResizeObserver(layout).observe(stage); layout(); upd();
+new ResizeObserver(layout).observe(stage); layout(); upd(); commit();
 </script>
 </body>
 </html>
