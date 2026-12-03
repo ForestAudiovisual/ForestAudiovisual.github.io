@@ -74,6 +74,13 @@ input[type=text]{font:inherit;padding:9px;min-width:0;border-radius:12px;border:
     <label><input id="lock" type="checkbox"> Mantener proporción</label>
   </div>
 
+  <div class="bar dims">
+    <label>Columnas <input id="dc" type="number" min="1" max="30" value="2" inputmode="numeric"></label>
+    <label>Filas <input id="dr" type="number" min="1" max="30" value="2" inputmode="numeric"></label>
+    <label>Espacio <input id="dg" type="number" min="0" step="0.1" value="0.5" inputmode="decimal"> cm</label>
+    <button id="dupb">Duplicar</button><button id="fill">Llenar la hoja</button>
+  </div>
+
   <div class="send">
     <div class="row"><input id="name" type="text" placeholder="Tu nombre (opcional)" autocomplete="name"><button id="dlpng">↓ PNG</button><button id="dlpdf">↓ PDF</button></div>
     <button id="wa" class="wa">Enviar hoja por mail</button>
@@ -102,6 +109,7 @@ function upd(){
   $('#hint').style.display=items.length?'none':'flex';
   $('#auto').disabled=!items.length;
   $('#dw').disabled=$('#dh').disabled=!sel; syncDims();
+  ['dc','dr','dg','dupb','fill'].forEach(id=>$('#'+id).disabled=!sel);
 }
 function say(msg,link){
   const st=$('#status'); st.textContent=msg||'';
@@ -258,6 +266,46 @@ $('#wa').addEventListener('click',()=>need()&&run(async()=>{
     say('¡Enviada! Se mandó la hoja ('+(blob.size/1048576).toFixed(1)+' MB). Si querés una copia, descargala con PNG o PDF.');
   } finally { btn.disabled=false; }
 }));
+
+/* ---- duplicar en filas y columnas ---- */
+function cloneItem(src){
+  const el=src.el.cloneNode(true); el.classList.remove('sel'); stage.append(el);
+  const it={id:++uid,img:src.img,ar:src.ar,w:src.w,h:src.h,x:src.x,y:src.y,r:src.r,grp:src.grp,el};
+  items.push(it); return it;
+}
+function tile(it,cols,rows,g){
+  it.grp=it.grp||it.id;   // al duplicar de nuevo se reemplazan las copias anteriores, no se apilan
+  items.filter(o=>o!==it&&o.grp===it.grp).forEach(o=>o.el.remove());
+  items=items.filter(o=>o===it||o.grp!==it.grp);
+  const q=it.r*Math.PI/180, c=Math.abs(Math.cos(q)), n=Math.abs(Math.sin(q));
+  const bw=it.w*c+it.h*n, bh=it.w*n+it.h*c;
+  const tw=cols*bw+(cols-1)*g, th=rows*bh+(rows-1)*g;
+  const x0=P.w/2-tw/2+bw/2, y0=P.h/2-th/2+bh/2;
+  for(let j=0;j<rows;j++) for(let i=0;i<cols;i++){
+    const x=x0+i*(bw+g), y=y0+j*(bh+g);
+    if(!i&&!j){ it.x=x; it.y=y; } else { const cp=cloneItem(it); cp.x=x; cp.y=y; }
+  }
+  items.forEach(place); upd();
+  return tw<=P.w+.1&&th<=P.h+.1;
+}
+const num=(id,d)=>{ const v=parseFloat(String($(id).value).replace(',','.')); return v>=0?v:d; };
+$('#dupb').addEventListener('click',()=>{
+  if(!sel) return;
+  const cols=Math.min(30,Math.max(1,Math.round(num('#dc',1)))), rows=Math.min(30,Math.max(1,Math.round(num('#dr',1))));
+  if(cols*rows>150){ say('Son demasiadas copias (máximo 150).'); return; }
+  const ok=tile(sel,cols,rows,num('#dg',0.5)*10);
+  say(cols*rows+' imágenes en total.'+(ok?'':' No entran en la hoja: achicá la imagen o usá menos filas o columnas.'));
+});
+$('#fill').addEventListener('click',()=>{
+  if(!sel) return;
+  const g=num('#dg',0.5)*10, m=8, q=sel.r*Math.PI/180, c=Math.abs(Math.cos(q)), n=Math.abs(Math.sin(q));
+  const bw=sel.w*c+sel.h*n, bh=sel.w*n+sel.h*c;
+  const cols=Math.floor((P.w-2*m+g)/(bw+g)), rows=Math.floor((P.h-2*m+g)/(bh+g));
+  if(cols<1||rows<1){ say('La imagen es más grande que la hoja.'); return; }
+  if(cols*rows>150){ say('Son demasiadas copias (máximo 150). Probá con una imagen más grande.'); return; }
+  $('#dc').value=cols; $('#dr').value=rows;
+  tile(sel,cols,rows,g); say('La hoja quedó llena: '+cols+' columnas × '+rows+' filas ('+cols*rows+' imágenes).');
+});
 
 /* ---- medidas exactas (cm) ---- */
 function syncDims(){
