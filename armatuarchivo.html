@@ -2,12 +2,11 @@
 <html lang="es">
 <head>
 <meta charset="utf-8">
+<meta name="theme-color" content="#d6127f">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Armá tu hoja A4</title>
 <style>
-:root{--bg:#f3f4f6;--fg:#15181e;--mut:#5b6472;--card:#fff;--bd:#d3d8df;--ac:#e68600;--wa:#1faa59;color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
-@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#14161b;--fg:#f1f3f6;--mut:#a3acb9;--card:#1e2128;--bd:#343a45;color-scheme:dark}}
-:root[data-theme="dark"]{--bg:#14161b;--fg:#f1f3f6;--mut:#a3acb9;--card:#1e2128;--bd:#343a45;color-scheme:dark}
+:root{--bg:#d6127f;--fg:#fff;--mut:#ffe0f1;--card:#fff;--bd:rgba(255,255,255,.6);--ac:#d6127f;--ink:#7a0a46;--dark:#7a0a46;color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
 html{scroll-padding-top:env(safe-area-inset-top,0px)}
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
@@ -18,10 +17,10 @@ h1{font-size:18px;margin:0;letter-spacing:-.02em}
 @media (max-height:700px){h1{display:none}}
 .sub{display:none}
 .bar{display:flex;flex-wrap:wrap;gap:6px;margin:0}
-button,.btn{font:600 13px/1.1 system-ui,sans-serif;padding:9px 10px;border-radius:12px;border:1px solid var(--bd);background:var(--card);color:var(--fg);cursor:pointer;display:inline-flex;align-items:center;gap:6px}
+button,.btn{font:600 13px/1.1 system-ui,sans-serif;padding:9px 10px;border-radius:12px;border:1px solid var(--bd);background:var(--card);color:var(--ink);cursor:pointer;display:inline-flex;align-items:center;gap:6px}
 button:disabled{opacity:.4;cursor:default}
-.pri{background:var(--ac);border-color:transparent;color:#fff}
-.wa{background:var(--wa);border-color:transparent;color:#fff;width:100%;justify-content:center;font-size:16px;padding:12px}
+.pri{background:var(--dark);border-color:transparent;color:#fff}
+.wa{background:#fff;border-color:transparent;color:#c0106f;width:100%;justify-content:center;font-size:16px;padding:12px}
 .wrap{flex:1;min-height:0;min-width:0;container-type:size;display:flex;align-items:center;justify-content:center}
 #stage{position:relative;flex:none;width:min(100cqw,calc(100cqh*var(--ar,.7071)));aspect-ratio:var(--ar,.7071);background:#fff;box-shadow:0 6px 24px rgba(0,0,0,.28);overflow:hidden;touch-action:pan-y;user-select:none;-webkit-user-select:none}
 #hint{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;text-align:center;padding:24px;color:#8a919c;font-size:15px;pointer-events:none}
@@ -35,14 +34,14 @@ button:disabled{opacity:.4;cursor:default}
 .rw{right:6px;top:calc(50% - 15px);cursor:ew-resize}
 .rh{bottom:6px;left:calc(50% - 15px);cursor:ns-resize}
 .send{display:grid;gap:6px}
-input[type=text]{font:inherit;padding:9px;min-width:0;border-radius:12px;border:1px solid var(--bd);background:var(--card);color:var(--fg);width:100%}
+input[type=text]{font:inherit;padding:9px;min-width:0;border-radius:12px;border:1px solid var(--bd);background:var(--card);color:var(--ink);width:100%}
 .row{display:grid;grid-template-columns:1.6fr 1fr 1fr;gap:6px}
 .row button{justify-content:center}
 #status{margin:0;font-size:14px;color:var(--mut);min-height:1.4em}
-#status a{color:var(--wa);font-weight:700}
+#status a{color:#fff;font-weight:700;text-decoration:underline}
 .dims{align-items:center;gap:12px}
 .dims label{display:inline-flex;align-items:center;gap:6px;font-size:14px}
-.dims input[type=number]{width:76px;font:inherit;padding:7px;border-radius:10px;border:1px solid var(--bd);background:var(--card);color:var(--fg)}
+.dims input[type=number]{width:76px;font:inherit;padding:7px;border-radius:10px;border:1px solid var(--bd);background:var(--card);color:var(--ink)}
 .dims input:disabled{opacity:.4}
 </style>
 </head>
