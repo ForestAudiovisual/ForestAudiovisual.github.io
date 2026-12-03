@@ -1,0 +1,280 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Armá tu hoja A4</title>
+<style>
+:root{--bg:#f3f4f6;--fg:#15181e;--mut:#5b6472;--card:#fff;--bd:#d3d8df;--ac:#e68600;--wa:#1faa59;color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#14161b;--fg:#f1f3f6;--mut:#a3acb9;--card:#1e2128;--bd:#343a45;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#14161b;--fg:#f1f3f6;--mut:#a3acb9;--card:#1e2128;--bd:#343a45;color-scheme:dark}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+main{height:calc(100dvh - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px));max-width:1200px;margin:0 auto;padding:8px 10px;display:flex;flex-direction:column;gap:8px;overflow:hidden}
+.wrap{order:-1}
+@media (min-aspect-ratio:11/10) and (min-width:700px),(orientation:landscape) and (max-height:600px){main{display:grid;grid-template-columns:minmax(0,1fr) 330px;grid-template-rows:repeat(6,auto) minmax(0,1fr);align-content:start}main>:not(.wrap){grid-column:2}.wrap{grid-column:1;grid-row:1/8;order:0}}
+h1{font-size:18px;margin:0;letter-spacing:-.02em}
+@media (max-height:700px){h1{display:none}}
+.sub{display:none}
+.bar{display:flex;flex-wrap:wrap;gap:6px;margin:0}
+button,.btn{font:600 13px/1.1 system-ui,sans-serif;padding:9px 10px;border-radius:12px;border:1px solid var(--bd);background:var(--card);color:var(--fg);cursor:pointer;display:inline-flex;align-items:center;gap:6px}
+button:disabled{opacity:.4;cursor:default}
+.pri{background:var(--ac);border-color:transparent;color:#fff}
+.wa{background:var(--wa);border-color:transparent;color:#fff;width:100%;justify-content:center;font-size:16px;padding:12px}
+.wrap{flex:1;min-height:0;min-width:0;container-type:size;display:flex;align-items:center;justify-content:center}
+#stage{position:relative;flex:none;width:min(100cqw,calc(100cqh*var(--ar,.7071)));aspect-ratio:var(--ar,.7071);background:#fff;box-shadow:0 6px 24px rgba(0,0,0,.28);overflow:hidden;touch-action:pan-y;user-select:none;-webkit-user-select:none}
+#hint{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;text-align:center;padding:24px;color:#8a919c;font-size:15px;pointer-events:none}
+.item{position:absolute;touch-action:none;cursor:move}
+.item img{width:100%;height:100%;display:block;pointer-events:none;-webkit-user-drag:none}
+.item.sel{outline:2px solid var(--ac)}
+.h{position:absolute;width:30px;height:30px;border-radius:50%;background:var(--ac);border:3px solid #fff;display:none;touch-action:none;color:#fff;font:700 14px/24px system-ui;text-align:center;box-shadow:0 1px 4px rgba(0,0,0,.4)}
+.sel .h{display:block}
+.rot{top:6px;left:calc(50% - 15px);cursor:grab}
+.rs{right:6px;bottom:6px;cursor:nwse-resize}
+.rw{right:6px;top:calc(50% - 15px);cursor:ew-resize}
+.rh{bottom:6px;left:calc(50% - 15px);cursor:ns-resize}
+.send{display:grid;gap:6px}
+input[type=text]{font:inherit;padding:9px;min-width:0;border-radius:12px;border:1px solid var(--bd);background:var(--card);color:var(--fg);width:100%}
+.row{display:grid;grid-template-columns:1.6fr 1fr 1fr;gap:6px}
+.row button{justify-content:center}
+#status{margin:0;font-size:14px;color:var(--mut);min-height:1.4em}
+#status a{color:var(--wa);font-weight:700}
+.dims{align-items:center;gap:12px}
+.dims label{display:inline-flex;align-items:center;gap:6px;font-size:14px}
+.dims input[type=number]{width:76px;font:inherit;padding:7px;border-radius:10px;border:1px solid var(--bd);background:var(--card);color:var(--fg)}
+.dims input:disabled{opacity:.4}
+</style>
+</head>
+<body>
+<main>
+  <h1>Armá tu hoja A4</h1>
+  <p class="sub">Subí tus imágenes, movelas, rotalas y cambiales el tamaño. Después descargá la hoja o enviala por WhatsApp.</p>
+
+  <div class="bar">
+    <label class="btn pri">＋ Agregar imágenes<input id="file" type="file" accept="image/*" multiple hidden></label>
+    <button id="orient">↔ Horizontal</button>
+    <button id="auto">Acomodar solo</button>
+  </div>
+
+  <div class="wrap"><div id="stage"><div id="hint">Tocá “Agregar imágenes” para empezar</div></div></div>
+
+  <div class="bar" id="tools">
+    <button data-a="rl" title="Rotar a la izquierda">↺</button><button data-a="rr" title="Rotar a la derecha">↻</button>
+    <button data-a="sm" title="Achicar">−</button><button data-a="bg" title="Agrandar">＋</button>
+    <button data-a="wn" title="Más angosto">↔−</button><button data-a="wd" title="Más ancho">↔＋</button>
+    <button data-a="hs" title="Más bajo">↕−</button><button data-a="ht" title="Más alto">↕＋</button>
+    <button data-a="rp" title="Restaurar la proporción original">Forma original</button>
+    <button data-a="fr">Al frente</button><button data-a="bk">Al fondo</button>
+    <button data-a="del">Eliminar</button>
+  </div>
+
+  <div class="bar dims">
+    <label>Ancho <input id="dw" type="number" step="0.1" min="0.5" inputmode="decimal"> cm</label>
+    <label>Alto <input id="dh" type="number" step="0.1" min="0.5" inputmode="decimal"> cm</label>
+    <label><input id="lock" type="checkbox"> Mantener proporción</label>
+  </div>
+
+  <div class="send">
+    <div class="row"><input id="name" type="text" placeholder="Tu nombre (opcional)" autocomplete="name"><button id="dlpng">↓ PNG</button><button id="dlpdf">↓ PDF</button></div>
+    <button id="wa" class="wa">Enviar por mail (PDF)</button>
+    <p id="status" role="status"></p>
+  </div>
+</main>
+
+<script>
+const $=s=>document.querySelector(s);
+const stage=$('#stage'), MAIL='alejandropazos77@gmail.com';
+let P={w:210,h:297}, items=[], sel=null, uid=0, s=1;
+
+function layout(){ s=stage.clientWidth/P.w; stage.style.setProperty('--ar',P.w/P.h); items.forEach(place); }
+function place(it){
+  const h=it.h, e=it.el;
+  e.style.width=it.w*s+'px'; e.style.height=h*s+'px';
+  e.style.left=(it.x-it.w/2)*s+'px'; e.style.top=(it.y-h/2)*s+'px';
+  e.style.transform='rotate('+it.r+'deg)';
+  e.style.zIndex=items.indexOf(it)+1;
+  e.classList.toggle('sel',it===sel);
+  if(it===sel) syncDims();
+}
+function select(it){ sel=it; items.forEach(place); upd(); }
+function upd(){
+  document.querySelectorAll('#tools button').forEach(b=>b.disabled=!sel);
+  $('#hint').style.display=items.length?'none':'flex';
+  $('#auto').disabled=!items.length;
+  $('#dw').disabled=$('#dh').disabled=!sel; syncDims();
+}
+function say(msg,link){
+  const st=$('#status'); st.textContent=msg||'';
+  if(link){ st.append(' '); const a=document.createElement('a'); a.href=link; a.target='_blank'; a.rel='noopener'; a.textContent='Abrir correo'; st.append(a); }
+}
+
+/* ---- agregar imágenes ---- */
+$('#file').addEventListener('change',e=>{
+  for(const f of e.target.files){
+    const url=URL.createObjectURL(f), img=new Image();
+    img.onload=()=>addItem(img,url);
+    img.onerror=()=>say('No se pudo leer “'+f.name+'”. Probá con JPG o PNG.');
+    img.src=url;
+  }
+  e.target.value='';
+});
+function addItem(img,url){
+  const ar=img.naturalHeight/img.naturalWidth, n=items.length%6;
+  const w0=Math.min(P.w*.6,P.h*.6/ar), it={id:++uid,img,ar,w:w0,h:w0*ar,x:P.w/2+n*5-12,y:P.h/2+n*5-12,r:0};
+  const el=document.createElement('div'); el.className='item';
+  const im=document.createElement('img'); im.src=url; im.draggable=false;
+  const rot=document.createElement('div'); rot.className='h rot'; rot.dataset.m='rot'; rot.textContent='↻';
+  const rs=document.createElement('div'); rs.className='h rs'; rs.dataset.m='rs'; rs.textContent='⤡';
+  const rw=document.createElement('div'); rw.className='h rw'; rw.dataset.m='rw'; rw.textContent='↔';
+  const rh=document.createElement('div'); rh.className='h rh'; rh.dataset.m='rh'; rh.textContent='↕';
+  el.append(im,rot,rs,rw,rh); it.el=el; stage.append(el); items.push(it); select(it);
+}
+
+/* ---- mover / rotar / redimensionar ---- */
+let drag=null;
+stage.addEventListener('pointerdown',e=>{
+  const el=e.target.closest('.item');
+  if(!el){ select(null); return; }
+  const it=items.find(i=>i.el===el); select(it);
+  const r=stage.getBoundingClientRect(), cx=r.left+it.x*s, cy=r.top+it.y*s;
+  drag={it,m:e.target.dataset.m||'move',sx:e.clientX,sy:e.clientY,x0:it.x,y0:it.y,w0:it.w,h0:it.h,cx,cy,d0:Math.hypot(e.clientX-cx,e.clientY-cy)||1};
+  stage.setPointerCapture(e.pointerId); e.preventDefault();
+});
+stage.addEventListener('pointermove',e=>{
+  if(!drag) return; const {it,m}=drag;
+  if(m==='move'){ it.x=drag.x0+(e.clientX-drag.sx)/s; it.y=drag.y0+(e.clientY-drag.sy)/s; }
+  else if(m==='rs'){ const k=Math.max(20/drag.w0,Math.min(900/drag.w0,Math.hypot(e.clientX-drag.cx,e.clientY-drag.cy)/drag.d0)); it.w=drag.w0*k; it.h=drag.h0*k; }
+  else if(m==='rw'||m==='rh'){
+    const q=it.r*Math.PI/180, c=Math.cos(q), n=Math.sin(q), dx=e.clientX-drag.sx, dy=e.clientY-drag.sy;
+    if(m==='rw'){ it.w=Math.max(20,Math.min(900,drag.w0+(dx*c+dy*n)/s)); const d=it.w-drag.w0; it.x=drag.x0+d/2*c; it.y=drag.y0+d/2*n; }
+    else{ it.h=Math.max(20,Math.min(900,drag.h0+(-dx*n+dy*c)/s)); const d=it.h-drag.h0; it.x=drag.x0-d/2*n; it.y=drag.y0+d/2*c; }
+  }
+  else{
+    let a=Math.atan2(e.clientY-drag.cy,e.clientX-drag.cx)*180/Math.PI+90; a=((a%360)+360)%360;
+    for(const t of [0,90,180,270,360]) if(Math.abs(a-t)<3) a=t%360;
+    it.r=a;
+  }
+  place(it);
+});
+['pointerup','pointercancel'].forEach(t=>stage.addEventListener(t,()=>drag=null));
+
+/* ---- botones de herramientas ---- */
+$('#tools').addEventListener('click',e=>{
+  const a=e.target.closest('button')?.dataset.a; if(!a||!sel) return;
+  if(a==='rl') sel.r=(sel.r+345)%360;
+  if(a==='rr') sel.r=(sel.r+15)%360;
+  if(a==='sm'){ sel.w=Math.max(20,sel.w*.9); sel.h=Math.max(20,sel.h*.9); }
+  if(a==='wn') sel.w=Math.max(20,sel.w*.9);
+  if(a==='wd') sel.w=Math.min(900,sel.w*1.1);
+  if(a==='hs') sel.h=Math.max(20,sel.h*.9);
+  if(a==='ht') sel.h=Math.min(900,sel.h*1.1);
+  if(a==='rp') sel.h=sel.w*sel.ar;
+  if(a==='bg'){ sel.w=Math.min(900,sel.w*1.1); sel.h=Math.min(900,sel.h*1.1); }
+  if(a==='fr'){ items=items.filter(i=>i!==sel); items.push(sel); }
+  if(a==='bk'){ items=items.filter(i=>i!==sel); items.unshift(sel); }
+  if(a==='del'){ items=items.filter(i=>i!==sel); sel.el.remove(); sel=null; }
+  items.forEach(place); upd();
+});
+document.addEventListener('keydown',e=>{
+  if((e.key==='Delete'||e.key==='Backspace')&&sel&&document.activeElement.tagName!=='INPUT'){ $('#tools [data-a=del]').click(); }
+});
+
+/* ---- orientación y acomodo automático ---- */
+$('#orient').addEventListener('click',()=>{
+  const o=P, n={w:o.h,h:o.w}, k=Math.min(n.w/o.w,n.h/o.h);
+  items.forEach(it=>{ it.x*=n.w/o.w; it.y*=n.h/o.h; it.w*=k; it.h*=k; });
+  P=n; $('#orient').textContent=P.w>P.h?'↕ Vertical':'↔ Horizontal'; layout();
+});
+$('#auto').addEventListener('click',()=>{
+  const n=items.length, cols=Math.ceil(Math.sqrt(n)), rows=Math.ceil(n/cols), m=8, g=4;
+  const cw=(P.w-2*m-g*(cols-1))/cols, ch=(P.h-2*m-g*(rows-1))/rows;
+  items.forEach((it,i)=>{
+    const c=i%cols, r=Math.floor(i/cols);
+    it.w=Math.min(cw,ch/it.ar); it.h=it.w*it.ar; it.r=0;
+    it.x=m+c*(cw+g)+cw/2; it.y=m+r*(ch+g)+ch/2;
+  });
+  items.forEach(place);
+});
+
+/* ---- exportar ---- */
+function render(k=11.81){
+  const c=document.createElement('canvas'); c.width=Math.round(P.w*k); c.height=Math.round(P.h*k);
+  const g=c.getContext('2d'); g.fillStyle='#fff'; g.fillRect(0,0,c.width,c.height); g.imageSmoothingQuality='high';
+  for(const it of items){
+    g.save(); g.translate(it.x*k,it.y*k); g.rotate(it.r*Math.PI/180);
+    g.drawImage(it.img,-it.w*k/2,-it.h*k/2,it.w*k,it.h*k); g.restore();
+  }
+  return c;
+}
+const toBlob=(c,t,q)=>new Promise(r=>c.toBlob(r,t,q));
+async function pdfBlob(){
+  const c=render(), jpg=new Uint8Array(await (await toBlob(c,'image/jpeg',.92)).arrayBuffer());
+  const W=(P.w/25.4*72).toFixed(2), H=(P.h/25.4*72).toFixed(2), enc=new TextEncoder(), parts=[], offs=[]; let len=0;
+  const add=x=>{const b=typeof x==='string'?enc.encode(x):x; parts.push(b); len+=b.length;};
+  const obj=(n,b)=>{offs[n]=len; add(n+' 0 obj\n'+b+'\nendobj\n');};
+  add('%PDF-1.4\n');
+  obj(1,'<< /Type /Catalog /Pages 2 0 R >>');
+  obj(2,'<< /Type /Pages /Kids [3 0 R] /Count 1 >>');
+  obj(3,'<< /Type /Page /Parent 2 0 R /MediaBox [0 0 '+W+' '+H+'] /Resources << /XObject << /Im0 5 0 R >> >> /Contents 4 0 R >>');
+  const cs='q '+W+' 0 0 '+H+' 0 0 cm /Im0 Do Q';
+  obj(4,'<< /Length '+cs.length+' >>\nstream\n'+cs+'\nendstream');
+  offs[5]=len; add('5 0 obj\n<< /Type /XObject /Subtype /Image /Width '+c.width+' /Height '+c.height+' /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length '+jpg.length+' >>\nstream\n');
+  add(jpg); add('\nendstream\nendobj\n');
+  const x=len; let t='xref\n0 6\n0000000000 65535 f \n';
+  for(let i=1;i<=5;i++) t+=String(offs[i]).padStart(10,'0')+' 00000 n \n';
+  add(t+'trailer\n<< /Size 6 /Root 1 0 R >>\nstartxref\n'+x+'\n%%EOF');
+  return new Blob(parts,{type:'application/pdf'});
+}
+async function saveBlob(b,name){
+  let dl=null; try{ dl=window.claude&&await claude.use('downloads'); }catch(e){}
+  if(dl){ await dl.save({filename:name,data:b}); return; }
+  const a=document.createElement('a'); a.href=URL.createObjectURL(b); a.download=name; document.body.append(a); a.click(); a.remove();
+}
+function need(){ if(!items.length){ say('Primero agregá al menos una imagen.'); return false; } select(null); return true; }
+async function run(fn){
+  try{ await fn(); }
+  catch(e){ if(e&&e.code==='declined') say('Cancelaste la descarga.'); else say('Algo falló: '+((e&&e.message)||'probá de nuevo')+'.'); }
+}
+$('#dlpng').addEventListener('click',()=>need()&&run(async()=>{ say('Preparando…'); await saveBlob(await toBlob(render(),'image/png'),'hoja-a4.png'); say('Listo: hoja-a4.png'); }));
+$('#dlpdf').addEventListener('click',()=>need()&&run(async()=>{ say('Preparando…'); await saveBlob(await pdfBlob(),'hoja-a4.pdf'); say('Listo: hoja-a4.pdf'); }));
+
+/* ---- enviar a WhatsApp ---- */
+$('#wa').addEventListener('click',()=>need()&&run(async()=>{
+  say('Preparando…');
+  const nm=$('#name').value.trim();
+  const text='Hola! Te envío mi hoja A4 en PDF.'+(nm?' Soy '+nm+'.':'');
+  const blob=await pdfBlob(), file=new File([blob],'hoja-a4.pdf',{type:'application/pdf'});
+  if(navigator.canShare&&navigator.canShare({files:[file]})){
+    try{ await navigator.share({files:[file],text}); say('Elegí tu app de correo y envialo a '+MAIL+'.'); return; }
+    catch(e){ if(e.name==='AbortError'){ say(''); return; } }
+  }
+  await saveBlob(blob,'hoja-a4.pdf');
+  const link='mailto:'+MAIL+'?subject='+encodeURIComponent('Hoja A4'+(nm?' de '+nm:''))+'&body='+encodeURIComponent(text+'\n\nAdjunto el PDF.');
+  const ml=document.createElement('a'); ml.href=link; ml.target='_blank'; ml.rel='noopener'; document.body.append(ml); ml.click(); ml.remove();
+  say('Se descargó hoja-a4.pdf. En el mail, adjuntalo con el clip 📎 y enviá.',link);
+}));
+
+/* ---- medidas exactas (cm) ---- */
+function syncDims(){
+  const a=$('#dw'), b=$('#dh');
+  if(!sel){ a.value=b.value=''; return; }
+  if(document.activeElement!==a) a.value=(sel.w/10).toFixed(1);
+  if(document.activeElement!==b) b.value=(sel.h/10).toFixed(1);
+}
+function setDim(k,raw){
+  const v=parseFloat(String(raw).replace(',','.'));
+  if(!sel||!(v>0)) return;
+  const mm=Math.min(900,Math.max(5,v*10)), r=sel.h/sel.w;
+  if(k==='w'){ sel.w=mm; if($('#lock').checked) sel.h=mm*r; }
+  else{ sel.h=mm; if($('#lock').checked) sel.w=mm/r; }
+  place(sel);
+}
+$('#dw').addEventListener('input',e=>setDim('w',e.target.value));
+$('#dh').addEventListener('input',e=>setDim('h',e.target.value));
+['dw','dh'].forEach(id=>$('#'+id).addEventListener('blur',syncDims));
+
+new ResizeObserver(layout).observe(stage); layout(); upd();
+</script>
+</body>
+</html>
