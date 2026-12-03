@@ -49,7 +49,7 @@ input[type=text]{font:inherit;padding:9px;min-width:0;border-radius:12px;border:
 <body>
 <main>
   <h1>Armá tu hoja A4</h1>
-  <p class="sub">Subí tus imágenes, movelas, rotalas y cambiales el tamaño. Después descargá la hoja o enviala.</p>
+  <p class="sub">Subí tus imágenes, movelas, rotalas y cambiales el tamaño. Después descargá la hoja o enviala por WhatsApp.</p>
 
   <div class="bar">
     <label class="btn pri">＋ Agregar imágenes<input id="file" type="file" accept="image/*" multiple hidden></label>
@@ -77,22 +77,14 @@ input[type=text]{font:inherit;padding:9px;min-width:0;border-radius:12px;border:
 
   <div class="send">
     <div class="row"><input id="name" type="text" placeholder="Tu nombre (opcional)" autocomplete="name"><button id="dlpng">↓ PNG</button><button id="dlpdf">↓ PDF</button></div>
-    <button id="wa" class="wa">Enviar archivo</button>
+    <button id="wa" class="wa">Enviar hoja por mail</button>
     <p id="status" role="status"></p>
   </div>
 </main>
 
-<iframe name="hidden_iframe" id="hidden_iframe" style="display:none;"></iframe>
-<form id="mailForm" action="https://formsubmit.co/3019f62673faeda5ed7899a6912ac11d" method="POST" enctype="multipart/form-data" target="hidden_iframe" style="display:none;">
-  <input type="hidden" name="Nombre" id="f_name">
-  <input type="hidden" name="_subject" id="f_subject">
-  <input type="hidden" name="_captcha" value="false">
-  <input type="file" name="attachment" id="f_file">
-</form>
-
 <script>
 const $=s=>document.querySelector(s);
-const stage=$('#stage');
+const stage=$('#stage'), MAIL='alejandropazos77@gmail.com';
 let P={w:210,h:297}, items=[], sel=null, uid=0, s=1;
 
 function layout(){ s=stage.clientWidth/P.w; stage.style.setProperty('--ar',P.w/P.h); items.forEach(place); }
@@ -114,7 +106,7 @@ function upd(){
 }
 function say(msg,link){
   const st=$('#status'); st.textContent=msg||'';
-  if(link){ st.append(' '); const a=document.createElement('a'); a.href=link; a.target='_blank'; a.rel='noopener'; a.textContent='Abrir'; st.append(a); }
+  (Array.isArray(link)?link:link?[[link,'Abrir correo']]:[]).forEach(([h,t])=>{ st.append(' '); const a=document.createElement('a'); a.href=h; a.target='_blank'; a.rel='noopener'; a.textContent=t; st.append(a); });
 }
 
 /* ---- agregar imágenes ---- */
@@ -216,43 +208,22 @@ function render(k=11.81){
   return c;
 }
 const toBlob=(c,t,q)=>new Promise(r=>c.toBlob(r,t,q));
-async function pdfBlob(){
-  const c=render(), jpg=new Uint8Array(await (await toBlob(c,'image/jpeg',.92)).arrayBuffer());
+async function pdfBlob(q=.92){
+  const c=render(), jpg=new Uint8Array(await (await toBlob(c,'image/jpeg',q)).arrayBuffer());
   const W=(P.w/25.4*72).toFixed(2), H=(P.h/25.4*72).toFixed(2), enc=new TextEncoder(), parts=[], offs=[]; let len=0;
   const add=x=>{const b=typeof x==='string'?enc.encode(x):x; parts.push(b); len+=b.length;};
-  const obj=(n,b)=>{offs[n]=len; add(n+' 0 obj
-'+b+'
-endobj
-');};
-  add('%PDF-1.4
-');
+  const obj=(n,b)=>{offs[n]=len; add(n+' 0 obj\n'+b+'\nendobj\n');};
+  add('%PDF-1.4\n');
   obj(1,'<< /Type /Catalog /Pages 2 0 R >>');
   obj(2,'<< /Type /Pages /Kids [3 0 R] /Count 1 >>');
   obj(3,'<< /Type /Page /Parent 2 0 R /MediaBox [0 0 '+W+' '+H+'] /Resources << /XObject << /Im0 5 0 R >> >> /Contents 4 0 R >>');
   const cs='q '+W+' 0 0 '+H+' 0 0 cm /Im0 Do Q';
-  obj(4,'<< /Length '+cs.length+' >>
-stream
-'+cs+'
-endstream');
-  offs[5]=len; add('5 0 obj
-<< /Type /XObject /Subtype /Image /Width '+c.width+' /Height '+c.height+' /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length '+jpg.length+' >>
-stream
-');
-  add(jpg); add('
-endstream
-endobj
-');
-  const x=len; let t='xref
-0 6
-0000000000 65535 f 
-';
-  for(let i=1;i<=5;i++) t+=String(offs[i]).padStart(10,'0')+' 00000 n 
-';
-  add(t+'trailer
-<< /Size 6 /Root 1 0 R >>
-startxref
-'+x+'
-%%EOF');
+  obj(4,'<< /Length '+cs.length+' >>\nstream\n'+cs+'\nendstream');
+  offs[5]=len; add('5 0 obj\n<< /Type /XObject /Subtype /Image /Width '+c.width+' /Height '+c.height+' /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length '+jpg.length+' >>\nstream\n');
+  add(jpg); add('\nendstream\nendobj\n');
+  const x=len; let t='xref\n0 6\n0000000000 65535 f \n';
+  for(let i=1;i<=5;i++) t+=String(offs[i]).padStart(10,'0')+' 00000 n \n';
+  add(t+'trailer\n<< /Size 6 /Root 1 0 R >>\nstartxref\n'+x+'\n%%EOF');
   return new Blob(parts,{type:'application/pdf'});
 }
 async function saveBlob(b,name){
@@ -268,19 +239,25 @@ async function run(fn){
 $('#dlpng').addEventListener('click',()=>need()&&run(async()=>{ say('Preparando…'); await saveBlob(await toBlob(render(),'image/png'),'hoja-a4.png'); say('Listo: hoja-a4.png'); }));
 $('#dlpdf').addEventListener('click',()=>need()&&run(async()=>{ say('Preparando…'); await saveBlob(await pdfBlob(),'hoja-a4.pdf'); say('Listo: hoja-a4.pdf'); }));
 
-/* ---- enviar archivo por mail (PDF) ---- */
+/* ---- enviar por mail, directo (vía FormSubmit.co) ---- */
+const ENDPOINT='https://formsubmit.co/'+MAIL;
+async function pdfUnder(max){
+  for(let q=.92;q>=.5;q-=.08){ const b=await pdfBlob(q); if(b.size<=max) return b; }
+  return pdfBlob(.5);
+}
 $('#wa').addEventListener('click',()=>need()&&run(async()=>{
-  say('Enviando archivo PDF…');
-  const nm=$('#name').value.trim()||'Cliente sin nombre';
-  const blob=await pdfBlob();
-  const file=new File([blob],'hoja-a4.pdf',{type:'application/pdf'});
-  const dt=new DataTransfer();
-  dt.items.add(file);
-  $('#f_name').value=nm;
-  $('#f_subject').value='Nueva hoja A4 (PDF) de '+nm;
-  $('#f_file').files=dt.files;
-  $('#mailForm').submit();
-  setTimeout(()=>say('¡Listo! Tu archivo PDF se envió correctamente.'),1500);
+  const btn=$('#wa'); btn.disabled=true; say('Enviando… no cierres la página.');
+  try{
+    const nm=$('#name').value.trim();
+    const blob=await pdfUnder(9*1024*1024);   // PDF a 300 dpi, máx. 9 MB
+    const fd=new FormData();
+    fd.append('_subject','Hoja A4'+(nm?' de '+nm:''));
+    fd.append('_captcha','false'); fd.append('_template','table');
+    fd.append('Nombre',nm||'(sin nombre)');
+    fd.append('attachment',new File([blob],'hoja-a4.pdf',{type:'application/pdf'}));
+    await fetch(ENDPOINT,{method:'POST',body:fd,mode:'no-cors'});
+    say('¡Enviada! Se mandó la hoja ('+(blob.size/1048576).toFixed(1)+' MB). Si querés una copia, descargala con PNG o PDF.');
+  } finally { btn.disabled=false; }
 }));
 
 /* ---- medidas exactas (cm) ---- */
