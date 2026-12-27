@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Videos</title>
+<style>
+:root{--bg:#000;--fg:#fff;--dim:rgba(255,255,255,.28);box-sizing:border-box;color-scheme:dark}
+*{box-sizing:border-box}
+html{min-height:100%;background:#000}
+body{position:relative;margin:0;background:var(--bg);color:var(--fg);min-height:100vh;min-height:100svh;overflow-x:hidden;font:300 15px/1.4 "Courier New",Courier,monospace;-webkit-tap-highlight-color:transparent}
+
+/* FONDO GLITCH MONOCROMÁTICO */
+.glitch-bg{position:fixed;inset:0;z-index:0;pointer-events:none;overflow:hidden;background:repeating-linear-gradient(0deg,transparent 0px,transparent 3px,rgba(255,255,255,.035) 4px)}
+.glitch-bg::before{content:"";position:absolute;inset:-50%;background-image:url("data:image/svg+xml,%3Csvg viewBox='0 0 180 180' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='.7'/%3E%3C/svg%3E");opacity:.10;animation:ruido .2s steps(2) infinite}
+.glitch-bg::after{content:"";position:absolute;inset:0;background:linear-gradient(transparent 45%,rgba(255,255,255,.12) 45.2%,transparent 45.8%),linear-gradient(90deg,transparent 20%,rgba(255,255,255,.08) 20.2%,transparent 20.5%);animation:interferencia 7s infinite steps(1)}
+@keyframes ruido{0%{transform:translate(0,0)}25%{transform:translate(2%,-1%)}50%{transform:translate(-1%,2%)}75%{transform:translate(1%,1%)}100%{transform:translate(-2%,-1%)}}
+@keyframes interferencia{0%,85%,100%{opacity:0;transform:translateX(0)}86%{opacity:1;transform:translateX(15px)}87%{opacity:0}91%{opacity:.8;transform:translateX(-20px)}92%{opacity:0}}
+.bloques{position:fixed;inset:0;pointer-events:none;z-index:1}
+.bloques span{position:absolute;background:#fff;opacity:0;animation:bloquesGlitch 8s infinite steps(1)}
+.bloques span:nth-child(1){top:22%;left:10%;width:120px;height:2px}
+.bloques span:nth-child(2){top:67%;right:15%;width:80px;height:5px;animation-delay:2s}
+.bloques span:nth-child(3){top:40%;right:8%;width:3px;height:60px;animation-delay:4s}
+.bloques span:nth-child(4){bottom:20%;left:25%;width:160px;height:3px;animation-delay:5s}
+@keyframes bloquesGlitch{0%,89%,100%{opacity:0}90%{opacity:.8;transform:translateX(12px)}91%{opacity:0}93%{opacity:.5;transform:translateX(-8px)}94%{opacity:0}}
+
+/* CONTENIDO */
+.contenedor{position:relative;z-index:5;width:min(900px,90vw);margin:0 auto;padding:64px 0 24px}
+h1{margin:0 0 34px;text-align:center;font-size:48px;font-weight:normal;letter-spacing:2px;animation:fallo 5s infinite}
+@keyframes fallo{0%,8%,10%,12%,50%,52%,54%,100%{opacity:1;text-shadow:0 0 3px #fff}9%,11%{opacity:.15;text-shadow:none}51%{opacity:.4;text-shadow:none}53%{opacity:.05;text-shadow:none}55%{opacity:.8;text-shadow:0 0 5px #fff}70%{opacity:.9}71%{opacity:.2}73%{opacity:1}}
+
+/* GALERÍA: uno grande arriba y los demás en dos columnas */
+.galeria{display:grid;grid-template-columns:1fr 1fr;gap:30px 28px}
+.item{min-width:0}
+.item.dest{grid-column:1/-1;width:62%;justify-self:center}
+.caja{position:relative;width:100%;aspect-ratio:16/9;background:#000;border:1px solid rgba(255,255,255,.4);overflow:hidden}
+.vid{position:absolute;inset:0;width:100%;height:100%;padding:0;border:0;background:#000;cursor:pointer;display:block}
+.vid img{width:100%;height:100%;object-fit:cover;display:block;filter:grayscale(1) contrast(1.05);opacity:.85;transition:filter .3s,opacity .3s}
+.vid:hover img,.vid:focus-visible img{filter:none;opacity:1}
+.vid:focus-visible{outline:1px solid #fff;outline-offset:-4px}
+.play{position:absolute;left:50%;top:50%;width:44px;height:44px;margin:-22px 0 0 -22px;border:1px solid rgba(255,255,255,.85);border-radius:50%;background:rgba(0,0,0,.45)}
+.play::after{content:"";position:absolute;left:17px;top:12px;border-left:14px solid #fff;border-top:9px solid transparent;border-bottom:9px solid transparent}
+.caja iframe{position:absolute;inset:0;width:100%;height:100%;border:0;display:block}
+.tit{margin:8px 0 0;font-size:11px;letter-spacing:1px;color:rgba(255,255,255,.6);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.estado{grid-column:1/-1;text-align:center;font-size:12px;letter-spacing:1px;color:rgba(255,255,255,.5)}
+
+.pie{position:relative;z-index:5;width:min(900px,90vw);margin:0 auto;padding:30px 0 calc(24px + env(safe-area-inset-bottom,0px));display:flex;justify-content:space-between;align-items:baseline}
+.pie a{color:rgba(255,255,255,.6);text-decoration:none;letter-spacing:1px;transition:opacity .3s;padding:12px 0}
+.pie a:hover{opacity:.5}
+.pie a:focus-visible{outline:1px solid var(--dim);outline-offset:2px}
+.pie .yt{font-size:11px}
+.pie .inicio{font-size:14px}
+@media(max-width:600px){h1{font-size:36px}.contenedor{padding-top:52px}.item.dest{width:100%}.galeria{gap:22px 14px}}
+@media(max-width:420px){.galeria{grid-template-columns:1fr}}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div class="glitch-bg" aria-hidden="true"></div>
+<div class="bloques" aria-hidden="true"><span></span><span></span><span></span><span></span></div>
+
+<main class="contenedor">
+  <h1>VIDEOS</h1>
+  <section class="galeria" id="galeria" aria-label="Videos de Forest"><p class="estado" id="estado">cargando…</p></section>
+</main>
+
+<footer class="pie">
+  <a class="yt" href="https://www.youtube.com/@forest_audiovisual" target="_blank" rel="noopener noreferrer">Youtube</a>
+  <a class="inicio" href="https://forestaudiovisual.github.io/" aria-label="Volver al inicio">volver</a>
+</footer>
+
+<script>
+const CANAL='UCScDvI1fLMy6nWY19uyfIaw';
+
+/* OPCIÓN MANUAL: si quieres elegir tú qué videos mostrar (y en qué orden),
+   pega acá los códigos de YouTube. El primero sale grande arriba.
+   Ejemplo: const VIDEOS=['dQw4w9WgXcQ','abc123XYZ_0'];
+   Si queda vacío, la página trae sola los videos más recientes del canal. */
+const VIDEOS=[];
+
+const gal=document.getElementById('galeria');
+
+function tarjeta(it,dest){
+  const art=document.createElement('article');art.className='item'+(dest?' dest':'');
+  const caja=document.createElement('div');caja.className='caja';
+  const b=document.createElement('button');b.type='button';b.className='vid';
+  b.setAttribute('aria-label','Reproducir '+(it.title||'video'));
+  const img=document.createElement('img');img.alt='';img.loading='lazy';
+  img.src='https://i.ytimg.com/vi/'+it.id+'/hqdefault.jpg';
+  const play=document.createElement('span');play.className='play';
+  b.append(img,play);caja.appendChild(b);art.appendChild(caja);
+  b.addEventListener('click',()=>{ // el reproductor se carga recién al tocar
+    const f=document.createElement('iframe');
+    f.src='https://www.youtube.com/embed/'+it.id+'?autoplay=1&rel=0';
+    f.title=it.title||'Video de Forest';
+    f.allow='accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share';
+    f.referrerPolicy='strict-origin-when-cross-origin';f.allowFullscreen=true;
+    caja.replaceChildren(f);
+  });
+  if(it.title){const p=document.createElement('p');p.className='tit';p.textContent=it.title;p.title=it.title;art.appendChild(p)}
+  return art;
+}
+function mostrar(lista){
+  gal.replaceChildren(...lista.map((it,i)=>tarjeta(it,i===0)));
+}
+function respaldo(){ // si no se pudo traer la lista: reproductor con todos los subidos
+  gal.replaceChildren();
+  const art=document.createElement('article');art.className='item dest';art.style.width='100%';
+  const caja=document.createElement('div');caja.className='caja';
+  const f=document.createElement('iframe');
+  f.src='https://www.youtube.com/embed/videoseries?list=UU'+CANAL.slice(2);
+  f.title='Videos de Forest en YouTube';f.referrerPolicy='strict-origin-when-cross-origin';f.allowFullscreen=true;
+  f.allow='accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share';
+  caja.appendChild(f);art.appendChild(caja);gal.appendChild(art);
+}
+async function cargar(){
+  if(VIDEOS.length){mostrar(VIDEOS.map(id=>({id})));return}
+  try{
+    const ctl=new AbortController(),t=setTimeout(()=>ctl.abort(),8000);
+    const feed='https://www.youtube.com/feeds/videos.xml?channel_id='+CANAL;
+    const r=await fetch('https://api.rss2json.com/v1/api.json?rss_url='+encodeURIComponent(feed),{signal:ctl.signal});
+    clearTimeout(t);
+    const d=await r.json();
+    const lista=(d.items||[]).map(x=>{
+      const m=(x.guid||'').match(/yt:video:(.+)$/)||(x.link||'').match(/[?&]v=([\w-]{11})/);
+      return m?{id:m[1],title:x.title}:null;
+    }).filter(Boolean);
+    if(!lista.length)throw 0;
+    mostrar(lista);
+  }catch(e){respaldo()}
+}
+cargar();
+</script>
+</body>
+</html>
